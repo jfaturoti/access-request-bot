@@ -1,1 +1,31 @@
-
+{
+  "entitlements": [
+    {
+      "id": "claims-write",
+      "name": "Claims write access",
+      "description": "Update claims records. Grants the CLAIMS_PROCESSOR database profile.",
+      "job_code": "CLAIMS_PROCESSOR",
+      "max_days": 14,
+      "approver_group": "claims-owners",
+      "risk": "high"
+    },
+    {
+      "id": "billing-read",
+      "name": "Billing read access",
+      "description": "Read billing and member records. Grants the BILLING_SPECIALIST database profile.",
+      "job_code": "BILLING_SPECIALIST",
+      "max_days": 30,
+      "approver_group": "billing-owners",
+      "risk": "medium"
+    },
+    {
+      "id": "reporting-read",
+      "name": "Reporting read access",
+      "description": "Read claims and reporting data. Grants the CLAIMS_ANALYST database profile.",
+      "job_code": "CLAIMS_ANALYST",
+      "max_days": 90,
+      "approver_group": "data-owners",
+      "risk": "low"
+    }
+  ]
+}

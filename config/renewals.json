@@ -1,0 +1,58 @@
+{
+  "thresholds": [90, 60, 30, 14, 7],
+  "items": [
+    {
+      "id": "tls-claims-portal",
+      "name": "TLS certificate for the claims portal",
+      "kind": "certificate",
+      "tls": "claims.example.test:443",
+      "due": "2027-02-14",
+      "owner": "U04RCHEN",
+      "assignment_group": "Database Engineering",
+      "notes": "Public certificate. The expiry is read from the live endpoint; the due date is used if the check fails."
+    },
+    {
+      "id": "saml-signing-cert",
+      "name": "SSO SAML signing certificate for the reporting app",
+      "kind": "certificate",
+      "due": "2027-02-28",
+      "owner": "U04RCHEN",
+      "assignment_group": "Identity Engineering",
+      "notes": "Upload the new certificate to the identity provider and the app before the old one expires."
+    },
+    {
+      "id": "db-support-license",
+      "name": "Database support and license renewal",
+      "kind": "license",
+      "due": "2027-03-15",
+      "owner": "U04RCHEN",
+      "assignment_group": "Database Engineering",
+      "notes": "Confirm the core count with procurement before the quote is signed."
+    },
+    {
+      "id": "vuln-scanner-subscription",
+      "name": "Vulnerability scanner subscription",
+      "kind": "subscription",
+      "due": "2027-01-31",
+      "owner": "U02ALEE",
+      "assignment_group": "Security Engineering"
+    },
+    {
+      "id": "svc-reporting-rotation",
+      "name": "Rotate the svc_reporting service account credential",
+      "kind": "secret_rotation",
+      "due": "2027-01-20",
+      "owner": "U02ALEE",
+      "assignment_group": "Security Engineering",
+      "notes": "Rotate in the privileged access vault, then confirm the nightly report job still connects."
+    },
+    {
+      "id": "example-domain",
+      "name": "example.test domain registration",
+      "kind": "domain",
+      "due": "2027-11-30",
+      "owner": "U02ALEE",
+      "assignment_group": "Security Engineering"
+    }
+  ]
+}

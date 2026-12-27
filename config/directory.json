@@ -1,0 +1,15 @@
+{
+  "users": {
+    "U01JSMITH": {"name": "Jordan Smith", "hr_id": "100201", "username": "JSMITH", "base_job_code": "CLAIMS_ANALYST"},
+    "U02ALEE":   {"name": "Avery Lee",    "hr_id": "100202", "username": "ALEE",   "base_job_code": "BILLING_SPECIALIST"},
+    "U03MPATEL": {"name": "Morgan Patel", "hr_id": "100203", "username": "MPATEL", "base_job_code": "CLAIMS_ANALYST"},
+    "U04RCHEN":  {"name": "Riley Chen",   "hr_id": "100204", "username": "RCHEN",  "base_job_code": "CLAIMS_PROCESSOR"}
+  },
+  "approver_groups": {
+    "claims-owners":  ["U04RCHEN"],
+    "billing-owners": ["U02ALEE"],
+    "data-owners":    ["U04RCHEN", "U02ALEE"]
+  },
+  "kb_reviewers": ["U04RCHEN"],
+  "security_team": ["U02ALEE"]
+}

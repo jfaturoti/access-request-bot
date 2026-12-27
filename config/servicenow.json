@@ -1,0 +1,10 @@
+{
+  "_comment": "Optional. Overrides arb/itsm.py DEFAULTS for instances with custom tables or state values.",
+  "request_table": "sc_request",
+  "reminder_table": "sc_task",
+  "request_fields": {
+    "denied": {"request_state": "closed_incomplete", "approval": "rejected"}
+  },
+  "reminder_urgency": {"90": "3", "30": "2", "7": "1"},
+  "reminder_close": {"state": "3"}
+}
