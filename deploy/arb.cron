@@ -1,0 +1,8 @@
+# End grants that are due, every 15 minutes. Removals are written even if ServiceNow or Slack is down.
+*/15 * * * *  arb  cd /opt/access-request-bot && /usr/bin/python3 -m arb expire >> /var/log/arb/expire.log 2>&1
+# Renewal reminders: certificates, licenses, contracts and rotations due within 90 days.
+10 7 * * *    arb  cd /opt/access-request-bot && /usr/bin/python3 -m arb renewals >> /var/log/arb/renewals.log 2>&1
+# Daily drift report. A non-zero exit should page the access team.
+30 6 * * *    arb  cd /opt/access-request-bot && /usr/bin/python3 -m arb reconcile /var/lib/arb/accounts.csv >> /var/log/arb/reconcile.log 2>&1 || logger -t arb "reconcile found drift or failed"
+# Check the audit chain daily.
+45 6 * * *    arb  cd /opt/access-request-bot && /usr/bin/python3 -m arb audit-verify >> /var/log/arb/audit.log 2>&1 || logger -t arb "audit chain check failed"

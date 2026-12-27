@@ -1,1 +1,29 @@
-
+display_information:
+  name: access-bot
+  description: Request temporary access and get answers from approved articles.
+features:
+  bot_user:
+    display_name: access-bot
+    always_online: false
+  slash_commands:
+    - command: /access
+      url: https://arb.example.test/slack/commands
+      description: Request temporary access
+      usage_hint: "request <entitlement> <days> <reason> | revoke <number> <reason> | list | status | renewals"
+oauth_config:
+  scopes:
+    bot:
+      - commands
+      - chat:write
+      - im:write
+      - app_mentions:read
+settings:
+  event_subscriptions:
+    request_url: https://arb.example.test/slack/events
+    bot_events:
+      - app_mention
+  interactivity:
+    is_enabled: true
+    request_url: https://arb.example.test/slack/interactions
+  org_deploy_enabled: false
+  socket_mode_enabled: false
