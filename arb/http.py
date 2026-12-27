@@ -46,6 +46,7 @@ def request(method: str, url: str, *, headers: dict[str, str] | None = None, bod
                 return Response(resp.status, resp.read(), {k.lower(): v for k, v in resp.headers.items()})
         except urllib.error.HTTPError as exc:
             resp = Response(exc.code, exc.read(), {k.lower(): v for k, v in exc.headers.items()})
+            exc.close()
             if exc.code not in RETRY_STATUSES or attempt == attempts:
                 return resp
             wait = delay

@@ -50,6 +50,7 @@ class Config:
     users: dict[str, User]
     approver_groups: dict[str, tuple[str, ...]]
     kb_reviewers: tuple[str, ...]
+    security_team: tuple[str, ...] = ()
 
     def approvers_for(self, entitlement_id: str) -> tuple[str, ...]:
         return self.approver_groups[self.entitlements[entitlement_id].approver_group]
@@ -98,6 +99,7 @@ def load(config_dir: Path) -> Config:
     _require(bool(ents), "catalog has no entitlements")
 
     reviewers = tuple(directory.get("kb_reviewers", []))
-    for r in reviewers:
-        _require(bool(SLACK_ID_RE.match(r)), f"kb reviewer {r!r} is not a Slack user ID")
-    return Config(ents, users, groups, reviewers)
+    security = tuple(directory.get("security_team", []))
+    for r in reviewers + security:
+        _require(bool(SLACK_ID_RE.match(r)), f"{r!r} in kb_reviewers or security_team is not a Slack user ID")
+    return Config(ents, users, groups, reviewers, security)

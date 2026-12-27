@@ -3,15 +3,17 @@
   POST /slack/commands      slash commands (/access ...)
   POST /slack/interactions  button clicks (approve, deny, answer review)
   POST /slack/events        Events API (app mentions, URL verification)
-  GET  /healthz             liveness
+  GET  /healthz             liveness, plus the outbox backlog
 
 Every POST is checked against Slack's signing secret before anything is parsed. Bodies
 over 64 KB are refused. Event IDs are remembered so Slack's redeliveries are ignored.
 The bot is meant to sit behind a TLS-terminating proxy; it does not serve TLS itself.
 
-Slack expects an answer within three seconds. Slash commands are acknowledged at once and
-the work (ticket creation, approver messages) finishes on a worker thread, which then
-messages the user directly.
+Slack expects an answer within three seconds. Requests that call ServiceNow (new access
+requests) and questions (which may call a local model) are acknowledged at once and
+finished on a worker thread. Button clicks only touch the local database and the feed
+folder, so they answer directly. Ticket and Slack updates are sent by a background
+delivery loop, never inside a request.
 """
 
 from __future__ import annotations
@@ -27,22 +29,19 @@ from . import slack_verify
 from .workflow import Bot
 
 MAX_BODY = 64 * 1024
+DELIVER_EVERY = 5.0
 
 
 class App:
     def __init__(self, bot: Bot, signing_secret: bytes, *, background: bool = True,
                  clock: Callable[[], float] | None = None) -> None:
         self.bot, self.secret, self.background, self.clock = bot, signing_secret, background, clock
-        self.lock = threading.Lock()
-        self.threads: list[threading.Thread] = []
 
     def _run(self, fn: Callable[[], None]) -> None:
-        if not self.background:
+        if self.background:
+            threading.Thread(target=fn, daemon=True).start()
+        else:
             fn()
-            return
-        t = threading.Thread(target=fn, daemon=True)
-        self.threads.append(t)
-        t.start()
 
     def handle(self, path: str, headers: dict[str, str], body: bytes) -> tuple[int, str, str]:
         """Return (status, content_type, body). Kept separate from the server so tests can call it."""
@@ -55,13 +54,10 @@ class App:
             form = {k: v[0] for k, v in urllib.parse.parse_qs(body.decode(), keep_blank_values=True).items()}
             user, text, trigger = form.get("user_id", ""), form.get("text", ""), form.get("trigger_id", "")
             if not text.strip().lower().startswith("request"):
-                with self.lock:
-                    return 200, "application/json", _ephemeral(self.bot.command(user, text, trigger))
+                return 200, "application/json", _ephemeral(self.bot.command(user, text, trigger))
 
             def work() -> None:
-                with self.lock:
-                    reply = self.bot.command(user, text, trigger)
-                self.bot.slack.post(user, reply)
+                self.bot.post(user, self.bot.command(user, text, trigger))
             self._run(work)
             return 200, "application/json", _ephemeral("Working on your request.")
 
@@ -75,8 +71,7 @@ class App:
                 ts = payload.get("message", {}).get("ts", "")
             except (KeyError, IndexError, ValueError):
                 return 400, "text/plain", "bad payload"
-            with self.lock:
-                reply = self.bot.action(user, act.get("action_id", ""), str(act.get("value", "")), channel, ts)
+            reply = self.bot.action(user, act.get("action_id", ""), str(act.get("value", "")), channel, ts)
             return 200, "application/json", _ephemeral(reply)
 
         if path == "/slack/events":
@@ -90,16 +85,13 @@ class App:
             event_id = data.get("event_id", "")
             if data.get("type") != "event_callback" or event.get("type") != "app_mention" or event.get("bot_id"):
                 return 200, "text/plain", ""
-            with self.lock:
-                if not event_id or not self.bot.store.first_time(event_id):
-                    return 200, "text/plain", ""
+            if not event_id or not self.bot.store.first_time(event_id):
+                return 200, "text/plain", ""
 
             def answer() -> None:
-                with self.lock:
-                    reply = self.bot.question(event.get("user", ""), event.get("text", ""),
-                                              event.get("channel", ""))
+                reply = self.bot.question(event.get("user", ""), event.get("text", ""), event.get("channel", ""))
                 if reply:
-                    self.bot.slack.post(event.get("channel") or event.get("user", ""), reply)
+                    self.bot.post(event.get("channel") or event.get("user", ""), reply)
             self._run(answer)
             return 200, "text/plain", ""
 
@@ -108,6 +100,15 @@ class App:
 
 def _ephemeral(text: str) -> str:
     return json.dumps({"response_type": "ephemeral", "text": text})
+
+
+def delivery_loop(bot: Bot, stop: threading.Event, every: float = DELIVER_EVERY) -> None:
+    while not stop.is_set():
+        try:
+            bot.deliver()
+        except Exception as exc:  # noqa: BLE001  keep the loop alive; items stay queued
+            print(f"delivery loop error: {exc.__class__.__name__}")
+        stop.wait(every)
 
 
 def serve(app: App, host: str, port: int) -> None:
@@ -124,7 +125,8 @@ def serve(app: App, host: str, port: int) -> None:
 
         def do_GET(self) -> None:  # noqa: N802
             if self.path == "/healthz":
-                self._send(200, "text/plain", "ok")
+                self._send(200, "application/json", json.dumps({"ok": True,
+                                                                "outbox": app.bot.store.outbox_counts()}))
             else:
                 self._send(404, "text/plain", "not found")
 
@@ -146,4 +148,9 @@ def serve(app: App, host: str, port: int) -> None:
             if args and isinstance(args[0], str):
                 print(f"{self.address_string()} {args[0].split(' HTTP')[0]} {args[1] if len(args) > 1 else ''}")
 
-    ThreadingHTTPServer((host, port), Handler).serve_forever()
+    stop = threading.Event()
+    threading.Thread(target=delivery_loop, args=(app.bot, stop), daemon=True).start()
+    try:
+        ThreadingHTTPServer((host, port), Handler).serve_forever()
+    finally:
+        stop.set()
