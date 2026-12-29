@@ -188,3 +188,15 @@ temporary grant at a time; state is one SQLite file, so it runs as one instance;
 do not flow back to Slack yet; Microsoft Teams is on the roadmap, not built.
 
 All names, IDs, hosts and articles here are made up.
+
+## Releases and supply chain
+
+* Every GitHub Action in CI is pinned to a full commit hash, and Dependabot proposes updates
+  weekly.
+* Tagging a version (`git tag v0.1.0 && git push --tags`) publishes the tagged source as a
+  release with SHA-256 checksums, an SPDX SBOM, and build-provenance and SBOM attestations
+  signed through Sigstore, with no long-lived signing keys. Check a download with:
+
+  ```bash
+  gh attestation verify access-request-bot-0.1.0.tar.gz --repo jfaturoti/access-request-bot
+  ```
